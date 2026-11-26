@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="el">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#241539">
+    <title>Αφτάκι Κουνελάκι · Παιχνίδι μουσικής ακοής</title>
+    <link rel="icon" href="icons/rabbit-music.png" type="image/png">
+    <link rel="stylesheet" href="styles.css">
+    <script src="game-engine.js" defer></script>
+    <script src="music-theory.js" defer></script>
+    <script src="audio.js" defer></script>
+    <script src="app.js" defer></script>
+</head>
+<body data-stage="rabbit" data-free-play="false">
+    <header class="app-header">
+        <div class="shell header-inner">
+            <div class="brand">
+                <span class="brand-icon" aria-hidden="true">♫</span>
+                <span class="brand-name" id="stage-brand">Αφτάκι Κουνελάκι</span>
+            </div>
+            <div class="header-actions">
+                <button class="icon-button" id="settings-open" type="button">
+                    <span aria-hidden="true">⚙</span> Ρυθμίσεις
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="shell">
+        <section class="stages" aria-labelledby="stages-heading">
+            <div class="section-heading"><h1 id="stages-heading">Διάλεξε πίστα</h1></div>
+            <div class="stage-grid" id="stages"></div>
+            <p class="stage-feedback" id="stage-feedback" role="status" hidden></p>
+        </section>
+
+        <div class="workspace">
+            <div class="game-toolbar">
+                <div class="round-copy">
+                    <h2 id="round-title">Βρες την νότα</h2>
+                    <div class="round-actions" id="round-actions">
+                        <button class="primary-button listen-button" id="listen" type="button">
+                            <span class="listen-symbol" aria-hidden="true">▶</span>
+                            <span id="listen-label">Άκου</span>
+                            <kbd aria-hidden="true">Space</kbd>
+                        </button>
+                    </div>
+                </div>
+                <div class="progress-card" id="progress" role="group" aria-label="Σκορ, ρεκόρ και δώρα">
+                    <div class="score-display">
+                        <div class="score-main">
+                            <span class="score-label">Σκορ</span>
+                            <span class="score-number" id="score-main">0</span>
+                        </div>
+                        <div class="score-best">
+                            <span class="score-label">Ρεκόρ</span>
+                            <span class="score-number" id="score-best">0</span>
+                        </div>
+                    </div>
+                    <div class="reward-list" id="reward-list" role="group" aria-label="Κουτιά δώρων"></div>
+                    <button class="icon-button" id="restart" type="button" title="Νέα προσπάθεια" aria-label="Νέα προσπάθεια" hidden>↻</button>
+                </div>
+            </div>
+
+            <section class="play-card" aria-labelledby="round-title">
+                <div class="keyboard-panel">
+                    <div class="piano" id="piano" role="group" aria-label="Πλήκτρα πιάνου"></div>
+                    <div class="answer-bar" id="answer-bar" hidden>
+                        <div class="answer-details">
+                            <span class="answer-label" id="answer-label">Οι νότες σου</span>
+                            <div class="answer-notes" id="answer-notes"></div>
+                        </div>
+                        <button class="primary-button submit-button" id="submit" type="button" disabled>
+                            Έλεγχος <kbd aria-hidden="true">Enter</kbd>
+                        </button>
+                    </div>
+                    <div class="feedback-wrapper" id="feedback-area" hidden>
+                        <img class="reward-reveal" id="reward-reveal" alt="" width="112" height="112" hidden>
+                        <div class="feedback-text" role="status" aria-atomic="true">
+                            <p class="feedback" id="feedback"></p>
+                            <p class="theory" id="theory" hidden></p>
+                            <p class="encouragement" id="encouragement" hidden></p>
+                        </div>
+                        <button class="text-button review-button" id="review" type="button" hidden>Άκου τη λύση</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <footer class="app-footer">
+            <span id="shortcut-listen"><kbd>Space</kbd> Άκου ή συνέχισε</span>
+            <span id="shortcut-keys"><kbd>A</kbd>–<kbd>J</kbd> Νότες του πιάνου</span>
+            <span id="shortcut-check" hidden><kbd>Enter</kbd> Έλεγχος επιλογής</span>
+        </footer>
+    </main>
+
+    <dialog class="settings-dialog" id="settings" aria-labelledby="settings-title">
+        <form method="dialog">
+            <div class="settings-header">
+                <h2 id="settings-title">Ρυθμίσεις</h2>
+                <button class="icon-button" type="button" id="settings-close" aria-label="Κλείσιμο ρυθμίσεων">✕</button>
+            </div>
+            <div class="settings-body">
+                <fieldset class="settings-group">
+                    <legend>Ήχος και χειρισμός</legend>
+                    <label class="setting-row range-setting" for="volume">
+                        <span>Ένταση <output id="volume-value" for="volume">100%</output></span>
+                        <input id="volume" type="range" min="0" max="100" step="1">
+                    </label>
+                    <label class="setting-row"><span>Ήχος στα πλήκτρα πριν τον γύρο</span><input id="preview-notes" type="checkbox"></label>
+                    <label class="setting-row"><span>Συντομεύσεις για τις νότες</span><input id="keyboard-shortcuts" type="checkbox"></label>
+                    <label class="setting-row"><span>Έλεγχος μεμονωμένων νοτών</span><input id="partial-check" type="checkbox"></label>
+                    <div class="setting-row">
+                        <button class="text-button free-play-button" id="free-play" type="button" aria-pressed="false">
+                            <span aria-hidden="true">♬</span> Ελεύθερο πιάνο
+                        </button>
+                    </div>
+                </fieldset>
+                <fieldset class="settings-group">
+                    <legend>Κουνελάκι</legend>
+                    <label class="setting-row" for="octave-start"><span>Χαμηλότερη οκτάβα</span><select id="octave-start"></select></label>
+                    <label class="setting-row" for="octave-end"><span>Ψηλότερη οκτάβα</span><select id="octave-end"></select></label>
+                    <label class="setting-row range-setting" for="bias">
+                        <span>Έμφαση στις επιλεγμένες νότες <output id="bias-value" for="bias">10%</output></span>
+                        <input id="bias" type="range" min="0" max="100" step="5">
+                    </label>
+                    <div class="preferred-notes" id="preferred-notes" role="group" aria-label="Νότες με έμφαση"></div>
+                </fieldset>
+            </div>
+            <div class="dialog-actions">
+                <button class="text-button" id="reset-progress" type="button">Διαγραφή ρεκόρ και κουτιών</button>
+                <button class="primary-button" type="submit">Έτοιμο</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="settings-dialog confirm-dialog" id="confirm-reset" aria-labelledby="confirm-title">
+        <form method="dialog">
+            <div class="settings-header"><h2 id="confirm-title">Διαγραφή προόδου;</h2></div>
+            <div class="settings-body">
+                <p>Θα χαθούν τα ρεκόρ και τα ανοιγμένα κουτιά. Οι δύο τελευταίες πίστες θα κλειδώσουν.</p>
+            </div>
+            <div class="dialog-actions">
+                <button class="text-button" value="cancel" autofocus>Ακύρωση</button>
+                <button class="primary-button" value="reset">Διαγραφή</button>
+            </div>
+        </form>
+    </dialog>
+
+    <noscript>Ενεργοποίησε τη JavaScript στον περιηγητή για να παίξεις.</noscript>
+</body>
+</html>
