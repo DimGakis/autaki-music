@@ -603,6 +603,7 @@ kbd {
 .piano-key.is-missing,
 .piano-key.is-confirmed,
 .piano-key.is-revealed,
+.piano-key.is-solution-note,
 .piano-key.is-playing {
     border-color: #ffffff70;
     background: var(--key-fill, var(--accent));
@@ -616,6 +617,7 @@ kbd {
 .piano-key.is-missing kbd,
 .piano-key.is-confirmed kbd,
 .piano-key.is-revealed kbd,
+.piano-key.is-solution-note kbd,
 .piano-key.is-playing kbd {
     border-color: #38234b66;
     background: #fff4;
@@ -626,6 +628,11 @@ kbd {
 .piano-key.is-correct { --key-fill: var(--success); }
 
 .piano-key.is-wrong { --key-fill: var(--danger); }
+
+.piano-key.is-solution-note {
+    --key-fill: #a7f5a8;
+    box-shadow: inset 0 -5px #42844a53, 0 0 10px #7ce99373;
+}
 
 .piano-key.is-missing,
 .piano-key.is-revealed {
@@ -940,12 +947,6 @@ kbd {
     filter: drop-shadow(0 2px 5px #afeea365);
 }
 
-#restart {
-    padding-inline: 9px;
-    font-size: 1.1rem;
-    line-height: 1;
-}
-
 body[data-free-play="true"] .game-toolbar {
     min-height: 63px;
 }
@@ -1128,7 +1129,6 @@ body[data-free-play="true"] .game-toolbar {
     .gift-box::before { inset: 14px 4px 1px; }
     .gift-box::after { inset: 8px 1px auto; height: 9px; }
     .gift-number { font-size: .88rem; }
-    #restart { min-width: 44px; }
     body[data-free-play="true"] .game-toolbar { min-height: 46px; }
 
     .piano {

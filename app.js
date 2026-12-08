@@ -46,6 +46,8 @@
     const rewardReveal = byId("reward-reveal");
     const settingsDialog = byId("settings");
     const resetDialog = byId("confirm-reset");
+    const restartDialog = byId("confirm-restart");
+    const restartButton = byId("restart");
 
     const settings = loadSettings();
     let freePlay = false;
@@ -53,6 +55,7 @@
     let loadingRound = false;
     let soundSequence = 0;
     let playingTimer;
+    let solutionNotes = null;
 
     function numberInRange(value, fallback, min, max) {
         return Number.isFinite(value) ? Math.max(min, Math.min(max, Math.round(value))) : fallback;
@@ -231,7 +234,7 @@
                 if (trophy.getAttribute("src") !== art) trophy.src = art;
             }
         }
-        byId("restart").hidden = !session.round && !session.streak;
+        restartButton.disabled = freePlay || (!session.round && !session.streak);
     }
 
     function renderRound() {
@@ -278,11 +281,12 @@
             const missing = result?.missing.includes(note) ?? false;
             if (multi) key.setAttribute("aria-pressed", String(found || choice.has(note)));
             else key.removeAttribute("aria-pressed");
-            key.classList.toggle("is-confirmed", multi && found);
-            key.classList.toggle("is-correct", !freePlay && matched);
+            key.classList.toggle("is-confirmed", multi && found && !solutionNotes);
+            key.classList.toggle("is-correct", !freePlay && matched && !solutionNotes);
             key.classList.toggle("is-wrong", !freePlay && (result?.extras.includes(note) ?? false));
-            key.classList.toggle("is-missing", !freePlay && missing);
-            key.classList.toggle("is-revealed", !freePlay && result?.correct === false && (matched || missing));
+            key.classList.toggle("is-missing", !freePlay && missing && !solutionNotes);
+            key.classList.toggle("is-revealed", !freePlay && !solutionNotes && result?.correct === false && (matched || missing));
+            key.classList.toggle("is-solution-note", solutionNotes?.has(note) ?? false);
             key.querySelector("kbd").hidden = !settings.shortcuts;
             if (settings.shortcuts) key.setAttribute("aria-keyshortcuts", noteShortcuts.get(note));
             else key.removeAttribute("aria-keyshortcuts");
@@ -317,6 +321,7 @@
         soundSequence++;
         clearTimeout(playingTimer);
         listenButton.dataset.playing = "false";
+        solutionNotes = null;
         for (const [key, timer] of keyTimers) {
             clearTimeout(timer);
             key.classList.remove("is-playing");
@@ -377,8 +382,7 @@
             : "Οι σωστές νότες ήταν " + solution + ".";
     }
 
-    function roundEncouragement(result, hasTheory) {
-        if (!result.correct || !result.complete) return "";
+    function milestoneEncouragement(result) {
         const streak = session.streak;
         const record = session.progress[session.modeId];
         if (result.milestone === 50) return "Πενήντα στη σειρά! Ώρα για χαμόγελα!";
@@ -401,8 +405,32 @@
             }
         }
 
-        const theoryPraise = hasTheory ? theoryEncouragement[streak] : "";
-        return streakEncouragement[streak] ?? theoryPraise ?? "";
+        return "";
+    }
+
+    function recordEncouragement(moment, personalized) {
+        switch (moment) {
+            case "five-away": return "Σε 5 σωστούς γύρους φτάνεις το ρεκόρ σου!";
+            case "one-away": return personalized
+                ? "Έλα, Μυρτώ! Άλλος ένας σωστός γύρος και φτάνεις το ρεκόρ σου!"
+                : "Άλλος ένας σωστός γύρος για το ρεκόρ σου!";
+            case "tied": return "Ισοφάρισες το ρεκόρ σου!";
+            case "broken": return "Νέο ρεκόρ!!!";
+            default: return "";
+        }
+    }
+
+    function roundEncouragement(result, hasTheory) {
+        if (!result.correct || !result.complete) return "";
+        const milestone = milestoneEncouragement(result);
+        const record = recordEncouragement(result.recordMoment, !milestone);
+        const streak = session.streak;
+        const praise = streakEncouragement[streak] ?? (hasTheory ? theoryEncouragement[streak] : "");
+        const contextual = milestone || praise || "";
+        if (record && contextual && (milestone || result.recordMoment === "broken")) {
+            return record + " " + contextual;
+        }
+        return record || contextual;
     }
 
     function showResult(result) {
@@ -445,15 +473,14 @@
 
     async function listen() {
         if (freePlay || loadingRound || !canHear()) return;
+        stopPlayback();
         if (!session.round || session.answered || !heardRound) {
             choice.clear();
             heardRound = false;
         }
         const round = session.next(settings);
-        const token = ++soundSequence;
-        clearTimeout(playingTimer);
+        const token = soundSequence;
         loadingRound = true;
-        listenButton.dataset.playing = "false";
         setStageFeedback();
         setFeedback();
         renderRound();
@@ -539,9 +566,13 @@
                 setStageFeedback("Ξεκλείδωσες " + names + "!", "success");
                 renderStage();
             }
-            if (result.milestone && settings.volume > 0) {
+            const newRecord = result.recordMoment === "broken";
+            if (settings.volume > 0 && (result.milestone || newRecord)) {
                 const token = soundSequence;
-                audio.playReward(result.milestone).catch(error => {
+                const celebration = result.milestone
+                    ? audio.playReward(result.milestone, newRecord)
+                    : audio.playRecord();
+                celebration.catch(error => {
                     if (token === soundSequence) console.error(error);
                 });
             }
@@ -549,15 +580,33 @@
         renderRound();
         renderProgress();
         if (hadSubmitFocus) listenButton.focus({ preventScroll: true });
+        if (result.complete && !result.correct) void review();
     }
 
     async function review() {
         if (!session.answered || freePlay || settings.volume === 0) return;
-        const token = ++soundSequence;
+        stopPlayback();
+        const token = soundSequence;
+        const { notes } = session.round;
         try {
-            await audio.play(session.round.notes);
+            if (session.answered.correct) {
+                await audio.play(notes);
+                return;
+            }
+
+            solutionNotes = new Set();
+            renderRound();
+            await audio.playSolution(notes, note => {
+                if (token !== soundSequence) return;
+                solutionNotes = note ? new Set([note.name]) : null;
+                renderRound();
+            });
         } catch (error) {
-            if (token === soundSequence) showAudioError(error);
+            if (token === soundSequence) {
+                solutionNotes = null;
+                renderRound();
+                showAudioError(error);
+            }
         }
     }
 
@@ -600,6 +649,17 @@
             settingsDialog.showModal();
         });
         byId("settings-close").addEventListener("click", () => settingsDialog.close());
+        restartButton.addEventListener("click", () => {
+            restartDialog.returnValue = "";
+            restartDialog.showModal();
+        });
+        restartDialog.addEventListener("close", () => {
+            if (restartDialog.returnValue !== "restart") return;
+            settingsDialog.close();
+            session.restart();
+            resetView();
+            listenButton.focus({ preventScroll: true });
+        });
         byId("volume").addEventListener("input", event => {
             settings.volume = Number(event.target.value);
             audio.setVolume(settings.volume / 100);
@@ -682,11 +742,6 @@
         }
         const target = freePlay ? pianoKeys.get("C") : listenButton;
         target.focus({ preventScroll: !window.matchMedia("(pointer: coarse)").matches });
-    });
-    byId("restart").addEventListener("click", () => {
-        session.restart();
-        resetView();
-        listenButton.focus({ preventScroll: true });
     });
     document.addEventListener("keydown", handleShortcuts);
     document.addEventListener("visibilitychange", () => {

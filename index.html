@@ -58,7 +58,6 @@
                         </div>
                     </div>
                     <div class="reward-list" id="reward-list" role="group" aria-label="Κουτιά δώρων"></div>
-                    <button class="icon-button" id="restart" type="button" title="Νέα προσπάθεια" aria-label="Νέα προσπάθεια" hidden>↻</button>
                 </div>
             </div>
 
@@ -128,6 +127,7 @@
                 </fieldset>
             </div>
             <div class="dialog-actions">
+                <button class="text-button" id="restart" type="button">Νέα προσπάθεια</button>
                 <button class="text-button" id="reset-progress" type="button">Διαγραφή ρεκόρ και κουτιών</button>
                 <button class="primary-button" type="submit">Έτοιμο</button>
             </div>
@@ -143,6 +143,19 @@
             <div class="dialog-actions">
                 <button class="text-button" value="cancel" autofocus>Ακύρωση</button>
                 <button class="primary-button" value="reset">Διαγραφή</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="settings-dialog confirm-dialog" id="confirm-restart" aria-labelledby="restart-title" aria-describedby="restart-description">
+        <form method="dialog">
+            <div class="settings-header"><h2 id="restart-title">Νέα προσπάθεια;</h2></div>
+            <div class="settings-body">
+                <p id="restart-description">Το σερί της τρέχουσας πίστας θα μηδενιστεί. Τα ρεκόρ και τα ανοιγμένα κουτιά θα παραμείνουν.</p>
+            </div>
+            <div class="dialog-actions">
+                <button class="text-button" value="cancel" autofocus>Ακύρωση</button>
+                <button class="primary-button" value="restart">Νέα προσπάθεια</button>
             </div>
         </form>
     </dialog>

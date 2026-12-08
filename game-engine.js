@@ -237,8 +237,11 @@
             const extras = [...selected].filter(name => !target.includes(name));
             const correct = extras.length === 0;
             const complete = !correct || missing.length === 0;
-            const milestone = complete ? this.#scoreChallenge(correct) : null;
-            const result = { correct, complete, matched, missing, extras, milestone };
+            const score = complete ? this.#scoreChallenge(correct) : null;
+            const result = { correct, complete, matched, missing, extras,
+                milestone: score?.milestone ?? null,
+                recordMoment: score?.recordMoment ?? null
+            };
 
             if (correct) this.#confirmed = [...matched];
             if (complete) this.answered = result;
@@ -266,6 +269,7 @@
 
             const record = this.progress[this.modeId];
             const previousBest = record.best;
+            const recordMoment = this.#recordMoment(previousBest);
             record.best = Math.max(record.best, this.streak);
             let milestone = null;
             if (this.streak === 50 && !record.box50) {
@@ -277,7 +281,16 @@
                 milestone = unlockStreak;
             }
             if (milestone || record.best !== previousBest) saveProgress(this.progress);
-            return milestone;
+            return { milestone, recordMoment };
+        }
+
+        #recordMoment(previousBest) {
+            const remaining = previousBest - this.streak;
+            if (remaining < 0) return previousBest > 0 ? 'broken' : null;
+            if (remaining === 0) return 'tied';
+            if (remaining === 1) return 'one-away';
+            if (remaining === 5) return 'five-away';
+            return null;
         }
     }
 
